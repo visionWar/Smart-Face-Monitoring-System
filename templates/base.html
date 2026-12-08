@@ -13,15 +13,18 @@
     ('alerts', '/alerts', 'Alerts', 'M6 17V11a6 6 0 0112 0v6l2 2H4zM10 21h4'),
     ('people', '/people', 'People', 'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21a7 7 0 0114 0M16 4a4 4 0 010 7M18 14a7 7 0 014 7'),
     ('enrol', '/enrol', 'Enrol', 'M10 11a4 4 0 100-8 4 4 0 000 8zM3 21a7 7 0 0114 0M19 8v6M16 11h6'),
-    ('liveness', '/liveness', 'Liveness data', 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM9 12l2 2 4-4')
+    ('liveness', '/liveness', 'Liveness data', 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM9 12l2 2 4-4'),
+    ('users', '/users', 'Accounts', 'M6 11h12v10H6zM9 11V7a3 3 0 016 0v4')
   ] %}
+  {% set admin_pages = ['enrol', 'liveness', 'users'] %}
   <aside>
     <div class="brand">
       <span class="logo">FM</span>
       <span>Face Monitor<small>Attendance portal</small></span>
     </div>
     <nav>
-      {% for key, url, title, icon in links %}
+      {% for key, url, title, icon in links
+         if (user.role == 'admin' or key not in admin_pages) and not (cloud and key == 'liveness') %}
       <a href="{{ url }}" {% if page == key %}aria-current="page"{% endif %}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ icon }}"/></svg>
         <span>{{ title }}</span>
@@ -29,6 +32,11 @@
       </a>
       {% endfor %}
     </nav>
+    <form class="signed-in" method="post" action="/logout">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <small>{{ user.email }} · {{ user.role }}</small>
+      <button>Sign out</button>
+    </form>
   </aside>
   <main>
     <div class="page-head">

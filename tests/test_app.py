@@ -46,15 +46,24 @@ class FakeLiveness:
 
 
 class AppTest(unittest.TestCase):
+    def make_database(self, folder):
+        return Database(Path(folder.name) / "test.db")
+
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        self.db = Database(Path(folder.name) / "test.db")
+        self.db = self.make_database(folder)
         self.data = Path(folder.name) / "liveness"
         self.liveness = FakeLiveness()
         app = create_app(FakeEngine(), self.db, self.liveness, self.data)
         self.client = app.test_client()
+        self.sign_in("admin")
         self.start()
+
+    def sign_in(self, role):
+        user_id = self.db.add_user(f"{role}@example.org", "unused", role)
+        with self.client.session_transaction() as session:
+            session["user_id"] = user_id
 
     def start(self):
         self.client.post("/api/session/start", json={})

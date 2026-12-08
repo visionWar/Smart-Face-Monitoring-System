@@ -5,6 +5,10 @@ from datetime import datetime
 
 import numpy as np
 
+class Duplicate(Exception):
+    """The ID or e-mail is already taken."""
+
+
 SESSIONS_TABLE = """
 CREATE TABLE IF NOT EXISTS sessions (
     id INTEGER PRIMARY KEY,
@@ -24,6 +28,12 @@ CREATE TABLE IF NOT EXISTS attendance (
 )"""
 
 SCHEMA = """
+CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    email TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,
+    role TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS people (
     id INTEGER PRIMARY KEY,
     name TEXT NOT NULL,
@@ -95,15 +105,45 @@ class Database:
                     "FROM attendance_old WHERE day = ?", (session_id, d["day"]))
             db.execute("DROP TABLE attendance_old")
 
+    # Accounts
+
+    def add_user(self, email, password_hash, role):
+        with self._connect() as db:
+            try:
+                return db.execute(
+                    "INSERT INTO users (email, password_hash, role) VALUES (?, ?, ?)",
+                    (email, password_hash, role)).lastrowid
+            except sqlite3.IntegrityError:
+                raise Duplicate()
+
+    def user_by_email(self, email):
+        with self._connect() as db:
+            return db.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
+
+    def user_by_id(self, user_id):
+        with self._connect() as db:
+            return db.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+
+    def users(self):
+        with self._connect() as db:
+            return db.execute("SELECT * FROM users ORDER BY email").fetchall()
+
+    def delete_user(self, user_id):
+        with self._connect() as db:
+            return db.execute("DELETE FROM users WHERE id = ?", (user_id,)).rowcount > 0
+
     # People
 
     def add_person(self, name, code, vectors):
-        """Raises sqlite3.IntegrityError if the code is already used."""
+        """Raises Duplicate if the code is already used."""
         with self._connect() as db:
-            person_id = db.execute(
-                "INSERT INTO people (name, code, created_at) VALUES (?, ?, ?)",
-                (name, code, stamp()),
-            ).lastrowid
+            try:
+                person_id = db.execute(
+                    "INSERT INTO people (name, code, created_at) VALUES (?, ?, ?)",
+                    (name, code, stamp()),
+                ).lastrowid
+            except sqlite3.IntegrityError:
+                raise Duplicate()
             db.executemany(
                 "INSERT INTO embeddings (person_id, vector) VALUES (?, ?)",
                 [(person_id, np.asarray(v, np.float32).tobytes()) for v in vectors],

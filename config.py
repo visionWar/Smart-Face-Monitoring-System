@@ -12,6 +12,13 @@ os.environ.setdefault("DEEPFACE_HOME", str(MODEL_DIR))
 os.environ.setdefault("TF_USE_LEGACY_KERAS", "1")
 os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
 
+# Online version: set by environment variables, never written in the code.
+MONGODB_URI = os.environ.get("MONGODB_URI")
+CLOUD = bool(MONGODB_URI)
+# The small models need no TensorFlow. Used online; training stays on your computer.
+SLIM = CLOUD or os.environ.get("FACE_MONITOR_SLIM") == "1"
+SLIM_DIR = MODEL_DIR / "slim"
+
 YUNET_PATH = MODEL_DIR / "face_detection_yunet_2023mar.onnx"
 YUNET_URL = (
     "https://media.githubusercontent.com/media/opencv/opencv_zoo/main/"

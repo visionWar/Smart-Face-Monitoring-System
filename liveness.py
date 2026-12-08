@@ -5,6 +5,7 @@ import cv2
 import numpy as np
 
 import config
+from slim import SlimNet
 
 
 def liveness_crop(image, box):
@@ -24,15 +25,26 @@ def to_input(crop):
     return cv2.cvtColor(crop, cv2.COLOR_BGR2RGB).astype(np.float32)
 
 
-class Liveness:
-    def __init__(self, path=config.LIVENESS_MODEL):
-        import tf_keras
+def model_path():
+    return config.SLIM_DIR / "liveness.tflite" if config.SLIM else config.LIVENESS_MODEL
 
-        self._model = tf_keras.models.load_model(path, compile=False)
+
+class Liveness:
+    def __init__(self, path=None):
+        path = path or model_path()
+        self._slim = path.suffix == ".tflite"
+        if self._slim:
+            self._model = SlimNet(path)
+        else:
+            import tf_keras
+
+            self._model = tf_keras.models.load_model(path, compile=False)
         self._lock = threading.Lock()
 
     def real_score(self, image, box):
         """0 means certainly a photo or screen, 1 means certainly a real face."""
-        batch = to_input(liveness_crop(image, box))[None]
+        prepared = to_input(liveness_crop(image, box))
         with self._lock:
-            return float(self._model(batch, training=False).numpy()[0, 0])
+            if self._slim:
+                return float(self._model.run(prepared)[0])
+            return float(self._model(prepared[None], training=False).numpy()[0, 0])

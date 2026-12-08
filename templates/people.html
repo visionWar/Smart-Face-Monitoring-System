@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}People{% endblock %}
 {% block subtitle %}{{ people|length }} enrolled{% endblock %}
-{% block actions %}<a class="button" href="/enrol">Enrol a person</a>{% endblock %}
+{% block actions %}{% if user.role == 'admin' %}<a class="button" href="/enrol">Enrol a person</a>{% endif %}{% endblock %}
 {% block content %}
 {% if people %}
 <section class="card">
@@ -11,8 +11,8 @@
     <tr>
       <td><span class="avatar">{{ p.name[:1]|upper }}</span> {{ p.name }}</td>
       <td>{{ p.code }}</td><td>{{ p.photos }}</td><td>{{ p.created_at[:10] }}</td>
-      <td><button class="link delete" data-url="/api/people/{{ p.id }}"
-          data-ask="Delete {{ p.name }}, their face data and attendance history?">Delete</button></td>
+      <td>{% if user.role == 'admin' %}<button class="link delete" data-url="/api/people/{{ p.id }}"
+          data-ask="Delete {{ p.name }}, their face data and attendance history?">Delete</button>{% endif %}</td>
     </tr>
     {% endfor %}
   </table>

@@ -4,22 +4,25 @@ import base64
 import binascii
 import csv
 import io
+import os
 import re
+import secrets
 import shutil
-import sqlite3
 import time
 from collections import defaultdict, deque
 from datetime import date, datetime
 
 import cv2
 import numpy as np
-from flask import Flask, Response, jsonify, render_template, request
+from flask import Flask, Response, abort, g, jsonify, render_template, request
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 import config
 from alerts import AlertGate, snapshot
-from database import Database
+from auth import create_user, init_auth
+from database import Database, Duplicate
 from engine import FaceEngine, sharpness
-from liveness import Liveness, liveness_crop
+from liveness import Liveness, liveness_crop, model_path
 
 
 class BadInput(ValueError):
@@ -56,22 +59,65 @@ def safe_cell(value):
     return "'" + text if text.startswith(("=", "+", "-", "@", "\t", "\r")) else text
 
 
+def cloud_database():
+    from cloud import download_models
+    from mongo_database import MongoDatabase, connect
+
+    missing = [n for n in ("SECRET_KEY", "DATA_KEY") if not os.environ.get(n)]
+    if missing:
+        raise RuntimeError(f"Set these environment variables: {', '.join(missing)}")
+    mongo = connect(config.MONGODB_URI)
+    download_models(mongo)
+    db = MongoDatabase(mongo, os.environ["DATA_KEY"])
+    email, password = os.environ.get("ADMIN_EMAIL"), os.environ.get("ADMIN_PASSWORD")
+    if email and password and not db.users():
+        create_user(db, email, password, "admin")      # first start only
+    return db
+
+
+def local_secret():
+    """A random key kept on this computer, so sign-ins survive a restart."""
+    path = config.DATA_DIR / "secret.key"
+    if not path.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(secrets.token_urlsafe(48))
+    return path.read_text()
+
+
 def create_app(engine=None, db=None, liveness="auto", collect_dir=None):
     app = Flask(__name__)
     app.config["MAX_CONTENT_LENGTH"] = 12 * 1024 * 1024
     # Rejects requests addressed to any other host name (DNS rebinding).
-    app.config["TRUSTED_HOSTS"] = ["localhost", "127.0.0.1"]
-    db = db or Database(config.DB_PATH)
+    hosts = ["localhost", "127.0.0.1"]
+    # Render sets the first; ALLOWED_HOSTS is for a custom domain.
+    for name in ("RENDER_EXTERNAL_HOSTNAME", "ALLOWED_HOSTS"):
+        hosts += [h.strip() for h in os.environ.get(name, "").split(",") if h.strip()]
+    app.config["TRUSTED_HOSTS"] = hosts
+    if config.CLOUD:
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1)
+    db = db or (cloud_database() if config.CLOUD else Database(config.DB_PATH))
     engine = engine or FaceEngine()
     collect_dir = collect_dir or config.LIVENESS_DATA
     if liveness == "auto":
-        liveness = Liveness() if config.LIVENESS_MODEL.exists() else None
+        liveness = Liveness() if model_path().exists() else None
     sightings = defaultdict(deque)   # person_id -> times of recent matches
     gate = AlertGate()
+    init_auth(app, db, os.environ.get("SECRET_KEY") or local_secret(), config.CLOUD)
+
+    @app.get("/health")
+    def health():
+        return jsonify(ok=True)
+
+    @app.before_request
+    def collection_is_local_only():
+        # The online server has no lasting disk and cannot train.
+        if config.CLOUD and request.endpoint and request.endpoint.startswith("liveness_"):
+            abort(404)
 
     @app.context_processor
     def nav_counts():
-        return {"alerts_today": db.alerts_on(date.today().isoformat())}
+        count = db.alerts_on(date.today().isoformat()) if g.get("user") else 0
+        return {"alerts_today": count, "cloud": config.CLOUD}
 
     def json_body():
         # Requiring JSON means other websites cannot submit to these routes.
@@ -206,7 +252,7 @@ def create_app(engine=None, db=None, liveness="auto", collect_dir=None):
 
         try:
             db.add_person(name, code, vectors)
-        except sqlite3.IntegrityError:
+        except Duplicate:
             raise BadInput("That ID is already in use.")
         return jsonify(ok=True, name=name)
 

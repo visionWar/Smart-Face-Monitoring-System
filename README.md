@@ -9,6 +9,44 @@ closest enrolled face (or "Unknown") → photo/screen check → attendance or al
 
 New people need only a few photos. Nothing is retrained.
 
+## Accounts
+
+Everyone signs in. **Admins** can enrol and delete people, manage accounts and
+collect liveness images. **Staff** take attendance and view records and alerts.
+
+On your own computer, make the first admin once:
+
+```powershell
+.\.venv\Scripts\python.exe manage.py create-admin
+```
+
+## Put it online (Render free plan + MongoDB Atlas)
+
+The server runs small converted models without TensorFlow (about 300 MB of
+memory). Face data and snapshots are encrypted in the database.
+
+1. In MongoDB Atlas, copy the connection string of a database user. Under Network
+   Access, Render needs to be allowed (the free plan has no fixed address, so this
+   usually means `0.0.0.0/0`; use a long random database password).
+2. On your computer, make the model files and send them to the database:
+
+   ```powershell
+   .\.venv\Scripts\python.exe export_models.py
+   ```
+
+   ```powershell
+   .\.venv\Scripts\python.exe manage.py upload
+   ```
+
+3. Make the two keys: `python manage.py new-keys`.
+4. In Render choose **New > Blueprint**, pick this repository and fill in
+   `MONGODB_URI`, `SECRET_KEY`, `DATA_KEY`, `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
+5. Open the site, sign in, then delete `ADMIN_PASSWORD` in Render.
+
+People must be enrolled again on the online site. After retraining the liveness
+model, repeat step 2 and restart the Render service. The free plan sleeps when
+idle, so the first visit is slow.
+
 ## Using it
 
 - **Start attendance** opens a session and the camera. **Finish attendance** saves
@@ -74,11 +112,10 @@ a person. Do not commit or share the `data` folder.
 ## Current limits
 
 - The liveness check is off until you train it, and no such check is foolproof.
-- No login, so the app only listens on this computer.
-- The database is not encrypted.
+- One organisation only.
+- The local database is not encrypted (the online one encrypts face data).
 - Accuracy has not been measured on a real test set.
 
 ## Next steps
 
-1. Admin login
-2. Measure false accepts and false rejects for recognition
+1. Measure false accepts and false rejects for recognition

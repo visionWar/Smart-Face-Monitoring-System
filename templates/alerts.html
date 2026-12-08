@@ -2,7 +2,7 @@
 {% block title %}Alerts{% endblock %}
 {% block subtitle %}Unknown faces and photo or screen attempts, newest first{% endblock %}
 {% block actions %}
-{% if alerts %}<button class="plain delete" data-url="/api/alerts" data-ask="Permanently delete every alert and snapshot?">Clear all</button>{% endif %}
+{% if alerts and user.role == 'admin' %}<button class="plain delete" data-url="/api/alerts" data-ask="Permanently delete every alert and snapshot?">Clear all</button>{% endif %}
 {% endblock %}
 {% block content %}
 {% if alerts %}
@@ -14,7 +14,7 @@
       {% if a.kind == 'spoof' %}<span class="pill spoof">Photo or screen</span> {{ a.name }}
       {% else %}<span class="pill danger">Unknown person</span>{% endif %}
       <small class="muted">{{ a.created_at }}</small>
-      <button class="link delete" data-url="/api/alerts/{{ a.id }}" data-ask="Delete this alert?">Delete</button>
+      {% if user.role == 'admin' %}<button class="link delete" data-url="/api/alerts/{{ a.id }}" data-ask="Delete this alert?">Delete</button>{% endif %}
     </figcaption>
   </figure>
   {% endfor %}

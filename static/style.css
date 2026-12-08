@@ -87,8 +87,22 @@ figcaption { margin-top: 8px; }
 figcaption small { display: block; margin: 4px 0; }
 .toast { position: fixed; right: 20px; bottom: 20px; padding: 12px 18px; border-radius: 10px; background: var(--side); color: #fff; box-shadow: 0 8px 24px rgb(15 23 42 / .25); }
 
+aside { display: flex; flex-direction: column; }
+.signed-in { margin-top: auto; padding: 12px 8px 0; border-top: 1px solid #1e293b; }
+.signed-in small { display: block; margin-bottom: 4px; overflow-wrap: anywhere; color: #94a3b8; }
+.signed-in button { width: 100%; background: transparent; border-color: #334155; }
+body.signin { display: grid; grid-template-columns: minmax(0, 380px); place-content: center; padding: 20px; }
+.signin form { padding: 28px; }
+.signin h1 { margin-bottom: 14px; }
+.signin button { width: 100%; }
+.signin p { margin-bottom: 12px; }
+.brand.dark { color: var(--ink); padding-left: 0; }
+.error { padding: 8px 12px; border-radius: 8px; background: #fee2e2; color: var(--danger); }
+
 @media (max-width: 760px) {
   body { display: block; }
+  body.signin { display: grid; }
+  .signed-in { margin-top: 10px; }
   aside { position: static; height: auto; padding: 12px; }
   .brand { padding-bottom: 10px; }
   nav { flex-direction: row; overflow-x: auto; }

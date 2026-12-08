@@ -7,6 +7,7 @@ import cv2
 import numpy as np
 
 import config
+from slim import SlimNet, face_input
 
 
 @dataclass
@@ -45,15 +46,20 @@ def normalise(vector):
 
 class FaceEngine:
     def __init__(self):
-        if not config.YUNET_PATH.exists():
+        detector = config.SLIM_DIR / config.YUNET_PATH.name if config.SLIM else config.YUNET_PATH
+        if not detector.exists():
             raise FileNotFoundError("Model missing. Run: python setup_models.py")
-        from deepface import DeepFace
-
-        self._deepface = DeepFace
         self._detector = cv2.FaceDetectorYN.create(
-            str(config.YUNET_PATH), "", (320, 320), config.DETECTION_CONFIDENCE
+            str(detector), "", (320, 320), config.DETECTION_CONFIDENCE
         )
-        DeepFace.build_model(config.EMBEDDING_MODEL)
+        self._slim = None
+        if config.SLIM:
+            self._slim = SlimNet(config.SLIM_DIR / "facenet.tflite")
+        else:
+            from deepface import DeepFace
+
+            self._deepface = DeepFace
+            DeepFace.build_model(config.EMBEDDING_MODEL)
         # Neither model is safe to call from two requests at once.
         self._lock = threading.Lock()
 
@@ -81,6 +87,8 @@ class FaceEngine:
         """Return a unit-length 512-number description of one face."""
         crop = align_crop(image, face)
         with self._lock:
+            if self._slim:
+                return normalise(self._slim.run(face_input(crop)))
             result = self._deepface.represent(
                 crop,
                 model_name=config.EMBEDDING_MODEL,

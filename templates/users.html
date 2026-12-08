@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Accounts{% endblock %}
+{% block subtitle %}Who can sign in. Staff take attendance and view records; admins can also enrol and delete.{% endblock %}
+{% block content %}
+<div class="columns wide-left">
+  <section class="card">
+    <table>
+      <tr><th>E-mail</th><th>Role</th><th></th></tr>
+      {% for u in users %}
+      <tr>
+        <td>{{ u.email }}</td><td><span class="pill">{{ u.role }}</span></td>
+        <td>{% if u.id != user.id %}<button class="link delete" data-url="/api/users/{{ u.id }}"
+            data-ask="Remove the account {{ u.email }}?">Remove</button>{% else %}<span class="muted">You</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </table>
+  </section>
+  <section class="card">
+    <h2>Add an account</h2>
+    <form id="form">
+      <label>E-mail <input type="email" name="email" required autocomplete="off"></label>
+      <label>Password <input type="password" name="password" required minlength="{{ min_password }}" autocomplete="new-password"></label>
+      <label>Role <select name="role"><option value="staff">Staff</option><option value="admin">Admin</option></select></label>
+      <button>Add account</button>
+    </form>
+    <p id="status" role="status"></p>
+  </section>
+</div>
+{% endblock %}
+{% block script %}
+<script src="{{ url_for('static', filename='delete.js') }}"></script>
+<script>
+  document.getElementById('form').onsubmit = async event => {
+    event.preventDefault();
+    const form = event.target;
+    try {
+      await api('/api/users', 'POST', Object.fromEntries(new FormData(form)));
+      location.reload();
+    } catch (error) {
+      document.getElementById('status').textContent = error.message;
+    }
+  };
+</script>
+{% endblock %}
