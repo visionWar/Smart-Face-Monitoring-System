@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Demo · Smart Face Monitor</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="demo">
+  <main>
+    <div class="page-head">
+      <div>
+        <h1>Try Smart Face Monitor</h1>
+        <p class="muted">Your face is compared in memory only. No photo or face data is saved,
+          and it is dropped when you end the demo or after {{ minutes }} minutes.</p>
+      </div>
+      <div class="actions"><button id="end" class="plain">End demo</button></div>
+    </div>
+    <div class="columns wide-left">
+      <section class="card">
+        <div class="camera">
+          <video id="video" autoplay muted playsinline></video>
+          <canvas id="overlay"></canvas>
+          <div id="off" class="camera-off">Camera is off</div>
+          <div id="prompt" class="prompt" hidden></div>
+        </div>
+        <p id="status" role="status"></p>
+      </section>
+      <section class="card">
+        <form id="form">
+          <h2>1. Register your face</h2>
+          <label>Your name <input name="name" maxlength="40" placeholder="Visitor" autocomplete="off"></label>
+          <label class="check"><input type="checkbox" name="consent" required>
+            I agree to my camera being used for this demo.</label>
+          <p class="muted">Sit facing a light, with only your face in view.</p>
+          <button data-photos="{{ photos }}">Take my photos</button>
+        </form>
+        <div id="steps" hidden>
+          <h2>2. Test it</h2>
+          <ol>
+            <li>Look at the camera until your box turns <strong>green</strong>.</li>
+            {% if liveness %}<li>Hold a photo of yourself on your phone: it should say <strong>Photo or screen?</strong></li>{% endif %}
+            <li>Let someone else look: they should be <strong>Unknown</strong>.</li>
+          </ol>
+          <h2>What the portal would record</h2>
+          <ul id="events" class="list"></ul>
+        </div>
+      </section>
+    </div>
+  </main>
+  <script src="{{ url_for('static', filename='common.js') }}"></script>
+  <script src="{{ url_for('static', filename='demo.js') }}"></script>
+</body>
+</html>

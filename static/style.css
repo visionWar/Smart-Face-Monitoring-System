@@ -94,7 +94,13 @@ aside { display: flex; flex-direction: column; }
 body.signin { display: grid; grid-template-columns: minmax(0, 380px); place-content: center; padding: 20px; }
 .signin form { padding: 28px; }
 .signin h1 { margin-bottom: 14px; }
+.prompt { position: absolute; left: 12px; right: 12px; bottom: 12px; padding: 10px 14px; border-radius: 8px; background: rgb(15 23 42 / .85); color: #fff; font-size: 18px; font-weight: 600; text-align: center; }
+.prompt.bad { background: var(--danger); }
 .signin button { width: 100%; }
+.signin form + form { margin-top: 14px; }
+.signin h2 { margin: 0; }
+body.demo { display: block; }
+body.demo ol { margin: 0 0 18px; padding-left: 20px; }
 .signin p { margin-bottom: 12px; }
 .brand.dark { color: var(--ink); padding-left: 0; }
 .error { padding: 8px 12px; border-radius: 8px; background: #fee2e2; color: var(--danger); }

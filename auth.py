@@ -9,14 +9,16 @@ from datetime import timedelta
 from flask import abort, g, jsonify, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
+import config
 from database import Duplicate
+from demo import PUBLIC_ENDPOINTS
 
 MIN_PASSWORD = 10
 ROLES = ("admin", "staff")
 MAX_FAILURES = 5
 LOCK_SECONDS = 300
 
-PUBLIC = {"login", "static", "health"}
+PUBLIC = {"login", "static", "health"} | PUBLIC_ENDPOINTS
 # Everything not listed here is open to any signed-in user.
 ADMIN_ONLY = {
     "enrol_page", "enrol", "delete_person", "alerts_clear", "alert_delete",
@@ -100,6 +102,8 @@ def init_auth(app, db, secret_key, secure_cookies):
         error = None
         if "expired" in request.args:
             error = "That page had expired. Please sign in again."
+        elif "busy" in request.args:
+            error = "The demo is busy. Please try again in a few minutes."
         if request.method == "POST":
             # Redirect to a fresh form: reloading an error would resend the old one.
             if not form_is_current():
@@ -126,7 +130,8 @@ def init_auth(app, db, secret_key, secure_cookies):
                 with lock:
                     failures[key].append(now)
                 error = "Wrong e-mail or password."
-        return render_template("login.html", error=error, no_users=not db.users())
+        return render_template("login.html", error=error, no_users=not db.users(),
+                               demo=config.DEMO_ENABLED)
 
     @app.post("/logout")
     def logout():
@@ -161,3 +166,5 @@ def init_auth(app, db, secret_key, secure_cookies):
         if not db.delete_user(user_id):
             return jsonify(error="Not found."), 404
         return jsonify(ok=True)
+
+    return form_is_current

@@ -1,7 +1,5 @@
 """Smart Face Monitor web app. Run: python app.py"""
 import argparse
-import base64
-import binascii
 import csv
 import io
 import os
@@ -13,7 +11,6 @@ from collections import defaultdict, deque
 from datetime import date, datetime
 
 import cv2
-import numpy as np
 from flask import Flask, Response, abort, g, jsonify, render_template, request
 from werkzeug.middleware.proxy_fix import ProxyFix
 
@@ -21,27 +18,10 @@ import config
 from alerts import AlertGate, snapshot
 from auth import create_user, init_auth
 from database import Database, Duplicate
-from engine import FaceEngine, sharpness
+from demo import init_demo
+from engine import FaceEngine
 from liveness import Liveness, liveness_crop, model_path
-
-
-class BadInput(ValueError):
-    pass
-
-
-def decode_image(data_url):
-    if not isinstance(data_url, str) or "," not in data_url:
-        raise BadInput("Invalid image.")
-    try:
-        raw = base64.b64decode(data_url.split(",", 1)[1], validate=True)
-    except binascii.Error:
-        raise BadInput("Invalid image.")
-    if not raw:
-        raise BadInput("Invalid image.")
-    image = cv2.imdecode(np.frombuffer(raw, np.uint8), cv2.IMREAD_COLOR)
-    if image is None:
-        raise BadInput("Invalid image.")
-    return image
+from photos import BadInput, decode_image, face_vectors
 
 
 def parse_day(text):
@@ -102,7 +82,10 @@ def create_app(engine=None, db=None, liveness="auto", collect_dir=None):
         liveness = Liveness() if model_path().exists() else None
     sightings = defaultdict(deque)   # person_id -> times of recent matches
     gate = AlertGate()
-    init_auth(app, db, os.environ.get("SECRET_KEY") or local_secret(), config.CLOUD)
+    form_is_current = init_auth(
+        app, db, os.environ.get("SECRET_KEY") or local_secret(), config.CLOUD)
+    if config.DEMO_ENABLED:
+        init_demo(app, engine, liveness, form_is_current)
 
     @app.get("/health")
     def health():
@@ -226,26 +209,9 @@ def create_app(engine=None, db=None, liveness="auto", collect_dir=None):
             raise BadInput("Enter a name and an ID.")
         if body.get("consent") is not True:
             raise BadInput("The person must agree before their face is saved.")
-        if not isinstance(images, list) or not (
-                config.ENROL_MIN_PHOTOS <= len(images) <= config.ENROL_MAX_PHOTOS):
-            raise BadInput(f"Take {config.ENROL_MIN_PHOTOS} to {config.ENROL_MAX_PHOTOS} photos.")
-
-        vectors = []
-        for number, data_url in enumerate(images, 1):
-            image = decode_image(data_url)
-            faces = engine.detect(image)
-            if len(faces) != 1:
-                raise BadInput(f"Photo {number}: exactly one face must be visible.")
-            x, y, w, h = faces[0].box
-            if min(w, h) < config.MIN_FACE_PIXELS:
-                raise BadInput(f"Photo {number}: move closer to the camera.")
-            if sharpness(image[y:y + h, x:x + w]) < config.MIN_SHARPNESS:
-                raise BadInput(f"Photo {number}: too blurry. Hold still in good light.")
-            vectors.append(engine.embed(image, faces[0]))
-
+        vectors = face_vectors(
+            engine, [decode_image(i) for i in images] if isinstance(images, list) else None)
         for vector in vectors:
-            if float(vector @ vectors[0]) < config.MATCH_THRESHOLD:
-                raise BadInput("The photos do not look like the same person. Retake them.")
             match = db.best_match(vector)
             if match and match[2] >= config.MATCH_THRESHOLD:
                 raise BadInput(f"This face is already enrolled as {match[1]}.")

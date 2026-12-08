@@ -42,6 +42,16 @@ LIVENESS_SIZE = 160
 LIVENESS_CROP_SCALE = 2.0     # crop width compared with the face box
 LIVENESS_THRESHOLD = 0.5      # higher = stricter against photos
 
+# Public "Try demo" on the sign-in page. Set DEMO_MODE=0 to switch it off.
+DEMO_ENABLED = os.environ.get("DEMO_MODE", "1") != "0"
+DEMO_SECONDS = 600            # a visitor's face data is dropped after this
+DEMO_MAX_VISITORS = 20
+DEMO_MAX_FRAMES = 400
+DEMO_FRAME_GAP = 0.5          # seconds between frames
+DEMO_MAX_UPLOAD = 600_000     # characters of one picture
+DEMO_PHOTOS = 5               # taken from a visitor,
+DEMO_PHOTOS_NEEDED = 2        # of which this many must be good
+
 ENROL_MIN_PHOTOS = 3
 ENROL_MAX_PHOTOS = 8
 

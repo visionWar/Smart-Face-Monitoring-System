@@ -19,5 +19,13 @@
     <button>Sign in</button>
     <p class="muted">Accounts are given by your organisation's admin.</p>
   </form>
+  {% if demo %}
+  <form class="card" method="post" action="/demo/start">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <h2>Just looking?</h2>
+    <p class="muted">Test face recognition with your own camera. No account needed, nothing is saved.</p>
+    <button class="plain">Try demo</button>
+  </form>
+  {% endif %}
 </body>
 </html>
