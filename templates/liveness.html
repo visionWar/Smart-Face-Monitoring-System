@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Liveness data{% endblock %}
+{% block subtitle %}Examples that teach the model real faces from photos. These images <strong>are saved</strong> on this computer, so record only people who agree.{% endblock %}
+{% block content %}
+<div class="columns">
+  <section class="card">
+    <div class="camera"><video id="video" autoplay muted playsinline></video></div>
+    <button id="start">Start camera</button>
+    <p id="status" role="status"></p>
+  </section>
+  <section class="card">
+    <label>What is in front of the camera?
+      <select id="label">
+        <option value="real">A real face</option>
+        <option value="screen">A face on a phone or laptop screen</option>
+        <option value="print">A printed photo</option>
+      </select>
+    </label>
+    <button id="record" disabled>Record 40 images</button>
+    <table id="summary"></table>
+    <ul>
+      <li>One session is one recording. Do at least 5 real and 5 fake sessions.</li>
+      <li>Change something each time: person, room, light, distance, device.</li>
+      <li>Move your head, or the phone, slowly while recording.</li>
+      <li>For fakes, keep your own face out of view.</li>
+    </ul>
+    <button id="delete" class="plain">Delete all collected images</button>
+  </section>
+</div>
+{% endblock %}
+{% block script %}
+<script src="{{ url_for('static', filename='liveness.js') }}"></script>
+{% endblock %}

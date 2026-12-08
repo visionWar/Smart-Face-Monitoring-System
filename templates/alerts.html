@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Alerts{% endblock %}
+{% block subtitle %}Unknown faces and photo or screen attempts, newest first{% endblock %}
+{% block actions %}
+{% if alerts %}<button class="plain delete" data-url="/api/alerts" data-ask="Permanently delete every alert and snapshot?">Clear all</button>{% endif %}
+{% endblock %}
+{% block content %}
+{% if alerts %}
+<div class="gallery">
+  {% for a in alerts %}
+  <figure class="card">
+    <img src="/alerts/{{ a.id }}.jpg" alt="Snapshot from {{ a.created_at }}" loading="lazy">
+    <figcaption>
+      {% if a.kind == 'spoof' %}<span class="pill spoof">Photo or screen</span> {{ a.name }}
+      {% else %}<span class="pill danger">Unknown person</span>{% endif %}
+      <small class="muted">{{ a.created_at }}</small>
+      <button class="link delete" data-url="/api/alerts/{{ a.id }}" data-ask="Delete this alert?">Delete</button>
+    </figcaption>
+  </figure>
+  {% endfor %}
+</div>
+{% else %}
+<section class="card empty">No alerts. They appear when the camera sees someone it doesn't know.</section>
+{% endif %}
+{% endblock %}
+{% block script %}
+<script src="{{ url_for('static', filename='delete.js') }}"></script>
+{% endblock %}

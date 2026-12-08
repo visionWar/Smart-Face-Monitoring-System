@@ -1,0 +1,6 @@
+flask>=3.0
+numpy
+opencv-python>=4.10,<5
+tensorflow>=2.17,<2.22
+tf-keras
+deepface>=0.0.93

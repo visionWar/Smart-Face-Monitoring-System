@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Live attendance{% endblock %}
+{% block subtitle %}<span id="since">Loading…</span>{% endblock %}
+{% block actions %}
+<span class="pill {{ 'ok' if liveness else 'warn' }}">Photo check {{ 'on' if liveness else 'off' }}</span>
+<button id="start" disabled>Start attendance</button>
+<button id="finish" class="plain" hidden>Finish attendance</button>
+{% endblock %}
+{% block content %}
+<div class="stats">
+  <div class="card"><span class="muted">Present now</span><strong id="count">0</strong></div>
+  <div class="card"><span class="muted">Enrolled people</span><strong id="enrolled">0</strong></div>
+  <a class="card" href="/alerts"><span class="muted">Alerts today</span><strong id="alerts">0</strong></a>
+</div>
+<div class="columns wide-left">
+  <section class="card">
+    <div class="camera">
+      <video id="video" autoplay muted playsinline></video>
+      <canvas id="overlay"></canvas>
+      <div id="off" class="camera-off">Camera is off</div>
+    </div>
+    <p id="status" class="muted" role="status"></p>
+    <div class="legend">
+      <span class="dot present"></span>Present <span class="dot checking"></span>Checking
+      <span class="dot unknown"></span>Unknown <span class="dot spoof"></span>Photo or screen
+    </div>
+  </section>
+  <section class="card">
+    <h2>Present in this session</h2>
+    <ul id="present" class="list"></ul>
+  </section>
+</div>
+<div id="toast" class="toast" role="status" hidden></div>
+{% endblock %}
+{% block script %}
+<script src="{{ url_for('static', filename='live.js') }}"></script>
+{% endblock %}

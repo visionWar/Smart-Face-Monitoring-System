@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Enrol a person{% endblock %}
+{% block subtitle %}Take a few photos and save their details{% endblock %}
+{% block content %}
+<div class="columns">
+  <section class="card">
+    <div class="camera"><video id="video" autoplay muted playsinline></video></div>
+    <button id="start">Start camera</button>
+    <button id="capture" disabled>Take photo</button>
+    <button id="clear" class="plain">Retake all</button>
+    <div id="shots" data-min="{{ min_photos }}" data-max="{{ max_photos }}"></div>
+    <p>Take {{ min_photos }}–{{ max_photos }} photos: look straight, then turn slightly left and right.</p>
+  </section>
+  <section class="card">
+    <form id="form">
+      <label>Name <input name="name" required maxlength="80"></label>
+      <label>ID or roll number <input name="code" required maxlength="30"></label>
+      <label class="check">
+        <input type="checkbox" name="consent" required>
+        This person agrees to their face data being stored for attendance.
+      </label>
+      <button>Save person</button>
+    </form>
+    <p id="status" role="status"></p>
+  </section>
+</div>
+{% endblock %}
+{% block script %}
+<script src="{{ url_for('static', filename='enrol.js') }}"></script>
+{% endblock %}

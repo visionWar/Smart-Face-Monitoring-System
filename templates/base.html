@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smart Face Monitor</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  {% set links = [
+    ('live', '/', 'Live attendance', 'M4 7h3l2-3h6l2 3h3v13H4zM12 17a4 4 0 100-8 4 4 0 000 8z'),
+    ('log', '/log', 'Records', 'M6 3h12v18H6zM9 8h6M9 12h6M9 16h4'),
+    ('alerts', '/alerts', 'Alerts', 'M6 17V11a6 6 0 0112 0v6l2 2H4zM10 21h4'),
+    ('people', '/people', 'People', 'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21a7 7 0 0114 0M16 4a4 4 0 010 7M18 14a7 7 0 014 7'),
+    ('enrol', '/enrol', 'Enrol', 'M10 11a4 4 0 100-8 4 4 0 000 8zM3 21a7 7 0 0114 0M19 8v6M16 11h6'),
+    ('liveness', '/liveness', 'Liveness data', 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM9 12l2 2 4-4')
+  ] %}
+  <aside>
+    <div class="brand">
+      <span class="logo">FM</span>
+      <span>Face Monitor<small>Attendance portal</small></span>
+    </div>
+    <nav>
+      {% for key, url, title, icon in links %}
+      <a href="{{ url }}" {% if page == key %}aria-current="page"{% endif %}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ icon }}"/></svg>
+        <span>{{ title }}</span>
+        {% if key == 'alerts' %}<b id="badge" class="badge" {% if not alerts_today %}hidden{% endif %}>{{ alerts_today }}</b>{% endif %}
+      </a>
+      {% endfor %}
+    </nav>
+  </aside>
+  <main>
+    <div class="page-head">
+      <div>
+        <h1>{% block title %}{% endblock %}</h1>
+        <p class="muted">{% block subtitle %}{% endblock %}</p>
+      </div>
+      <div class="actions">{% block actions %}{% endblock %}</div>
+    </div>
+    {% block content %}{% endblock %}
+  </main>
+  <script src="{{ url_for('static', filename='common.js') }}"></script>
+  {% block script %}{% endblock %}
+</body>
+</html>

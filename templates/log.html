@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Records{% endblock %}
+{% block subtitle %}Attendance sessions for {{ day }}{% endblock %}
+{% block actions %}
+<form method="get">
+  <input type="date" name="day" value="{{ day }}" aria-label="Date" onchange="this.form.submit()">
+</form>
+<a class="button" href="/log.csv?day={{ day }}">Download CSV</a>
+{% endblock %}
+{% block content %}
+{% for session, rows in sessions %}
+<section class="card">
+  <h2>Session {{ loop.index }}
+    <span class="muted">{{ session.started_at[11:16] }} – {{ session.ended_at[11:16] if session.ended_at else 'now' }}</span>
+    <span class="pill {{ 'ok' if not session.ended_at else '' }}">{{ rows|length }} present</span>
+  </h2>
+  <table>
+    <tr><th>ID</th><th>Name</th><th>First seen</th><th>Last seen</th></tr>
+    {% for r in rows %}
+    <tr><td>{{ r.code }}</td><td>{{ r.name }}</td><td>{{ r.first_seen }}</td><td>{{ r.last_seen }}</td></tr>
+    {% else %}
+    <tr><td colspan="4" class="muted">Nobody marked yet.</td></tr>
+    {% endfor %}
+  </table>
+</section>
+{% else %}
+<section class="card empty">No attendance on {{ day }}.</section>
+{% endfor %}
+{% endblock %}
